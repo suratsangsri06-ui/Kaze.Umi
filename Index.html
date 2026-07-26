@@ -1,0 +1,1109 @@
+<!DOCTYPE html>
+<html lang="th" class="h-full bg-slate-950 text-slate-100">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kaze & Umi (風と海) - Modern Fine Dining PWA</title>
+  
+  <!-- PWA Manifest Meta Tags -->
+  <meta name="theme-color" content="#0b1329">
+  <meta name="description" content="Kaze & Umi - Japanese Modern & Fine Dining Ordering System">
+  <link rel="manifest" id="manifest-placeholder">
+  
+  <!-- Tailwind CSS & Google Fonts -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            gold: {
+              300: '#fef08a',
+              400: '#facc15',
+              500: '#eab308',
+              600: '#ca8a04',
+              700: '#a16207',
+            },
+            umi: {
+              800: '#0f2042',
+              900: '#0b1329',
+              950: '#050a17',
+            }
+          },
+          fontFamily: {
+            sans: ['Prompt', 'sans-serif'],
+            jp: ['Cinzel', 'serif']
+          }
+        }
+      }
+    }
+  </script>
+  
+  <!-- Google Fonts & Font Awesome Icons -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+  <style>
+    body {
+      font-family: 'Prompt', sans-serif;
+      background: radial-gradient(circle at top, #132247 0%, #050a17 100%);
+      min-height: 100vh;
+    }
+    .gold-gradient-text {
+      background: linear-gradient(135deg, #fff2ac 0%, #d4af37 50%, #aa771c 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .gold-border {
+      border-image: linear-gradient(to right, #d4af37, #fef08a, #aa771c) 1;
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 4px;
+      height: 4px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: #0b1329;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #d4af37;
+      border-radius: 4px;
+    }
+    .glass-card {
+      background: rgba(15, 32, 66, 0.65);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(212, 175, 55, 0.2);
+    }
+  </style>
+</head>
+<body class="h-full flex flex-col justify-between text-slate-100 selection:bg-amber-500 selection:text-slate-950">
+
+  <header class="sticky top-0 z-40 glass-card border-b border-amber-500/20 px-4 py-3 shadow-2xl">
+    <div class="max-w-7xl mx-auto flex items-center justify-between">
+      <!-- Restaurant Logo / Title -->
+      <div class="flex items-center space-x-3 cursor-pointer" onclick="switchTab('menu')">
+        <div class="w-10 h-10 rounded-full border border-amber-400/40 flex items-center justify-center bg-amber-500/10 text-amber-400 font-jp text-xl font-bold shadow-inner">
+          風
+        </div>
+        <div>
+          <h1 class="text-xl font-bold tracking-wider gold-gradient-text">KAZE & UMI</h1>
+          <p class="text-[10px] text-amber-200/70 tracking-widest uppercase font-jp">風と海 • Modern Fine Dining</p>
+        </div>
+      </div>
+
+      <!-- Navigation & Action Buttons -->
+      <div class="flex items-center space-x-2 sm:space-x-4">
+        <!-- Table Selection -->
+        <div class="flex items-center bg-slate-900/80 border border-amber-500/30 rounded-lg px-2 py-1 text-xs sm:text-sm">
+          <i class="fa-solid font-bold fa-utensils text-amber-400 mr-2"></i>
+          <span class="text-amber-200/80 mr-1 hidden sm:inline">โต๊ะ:</span>
+          <select id="tableSelect" onchange="changeTable(this.value)" class="bg-transparent text-amber-300 font-bold outline-none cursor-pointer">
+            <!-- Tables 1 to 15 -->
+          </select>
+        </div>
+
+        <!-- Mode Switcher Tabs -->
+        <button onclick="switchTab('menu')" id="navMenuBtn" class="px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-200 bg-amber-500 text-slate-950 font-semibold shadow-lg shadow-amber-500/20">
+          <i class="fa-solid fa-book-open mr-1.5"></i>เมนู
+        </button>
+
+        <button onclick="switchTab('status')" id="navStatusBtn" class="px-3 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-amber-300 hover:bg-slate-800 transition-all duration-200 relative">
+          <i class="fa-solid fa-clock-rotate-left mr-1.5"></i>สถานะทำอาหาร
+          <span id="activeOrdersBadge" class="hidden absolute -top-1 -right-1 bg-amber-500 text-slate-950 font-bold text-[10px] w-4 h-4 rounded-full flex items-center justify-center">0</span>
+        </button>
+
+        <button onclick="switchTab('dashboard')" id="navDashboardBtn" class="px-3 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-amber-300 hover:bg-slate-800 transition-all duration-200">
+          <i class="fa-solid fa-chart-pie mr-1.5"></i>แดชบอร์ดร้าน (10+ โต๊ะ)
+        </button>
+
+        <!-- Cart Trigger -->
+        <button onclick="toggleCartDrawer()" class="relative p-2 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-400 hover:bg-amber-500 hover:text-slate-950 transition-all">
+          <i class="fa-solid fa-bag-shopping text-base"></i>
+          <span id="cartBadge" class="absolute -top-1 -right-1 bg-red-600 text-white font-bold text-[10px] w-5 h-5 rounded-full flex items-center justify-center hidden">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto w-full flex-grow p-3 sm:p-6 space-y-6">
+
+    <!-- PROMOTIONAL BANNER & DISCOUNT TIER INFO -->
+    <div class="glass-card rounded-2xl p-4 sm:p-5 relative overflow-hidden border border-amber-500/30">
+      <div class="absolute -right-10 -bottom-10 w-40 h-40 bg-amber-500/10 rounded-full blur-3xl pointer-events-none"></div>
+      <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+        <div>
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-semibold mb-2">
+            <i class="fa-solid fa-crown text-amber-400"></i> Special Fine Dining Privileges
+          </div>
+          <h2 class="text-xl sm:text-2xl font-bold text-white">ส่วนลดพิเศษตามยอดทาน & สิทธิวันเกิด</h2>
+          <p class="text-slate-300 text-xs sm:text-sm mt-1">รับส่วนลดอัตโนมัติเมื่อทานครบยอด และรับส่วนลดวันเกิดเพิ่มเพียงแสดงบัตรประชาชนกับพนักงาน</p>
+        </div>
+
+        <!-- Tiered Discount Progress Badges -->
+        <div class="grid grid-cols-3 gap-2 w-full md:w-auto text-center">
+          <div class="bg-slate-900/80 border border-amber-500/20 p-2 sm:p-3 rounded-xl">
+            <span class="text-xs text-slate-400 block">ทาน ฿3,000+</span>
+            <span class="text-amber-400 font-bold text-sm sm:text-base">ลด 5%</span>
+          </div>
+          <div class="bg-slate-900/80 border border-amber-500/20 p-2 sm:p-3 rounded-xl">
+            <span class="text-xs text-slate-400 block">ทาน ฿6,000+</span>
+            <span class="text-amber-400 font-bold text-sm sm:text-base">ลด 10%</span>
+          </div>
+          <div class="bg-slate-900/80 border border-amber-500/30 p-2 sm:p-3 rounded-xl bg-amber-500/10">
+            <span class="text-xs text-amber-200 block">ทาน ฿9,000+</span>
+            <span class="text-amber-300 font-bold text-sm sm:text-base">ลด 15%</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= VIEW 1: MENU CATALOG ================= -->
+    <section id="viewMenu" class="space-y-6">
+      <!-- Category Filter Pills -->
+      <div class="flex items-center gap-2 overflow-x-auto pb-2 custom-scrollbar no-scrollbar">
+        <button onclick="filterCategory('all')" class="cat-btn active-cat whitespace-nowrap px-4 py-2 rounded-xl text-xs sm:text-sm font-medium border border-amber-500/30 bg-amber-500 text-slate-950 font-bold transition-all">
+          <i class="fa-solid fa-border-all mr-1.5"></i> ทั้งหมด (110)
+        </button>
+        <button onclick="filterCategory('Appetizer & Salad')" class="cat-btn whitespace-nowrap px-4 py-2 rounded-xl text-xs sm:text-sm font-medium border border-slate-700 bg-slate-900/80 text-slate-300 hover:border-amber-500/40 transition-all">
+          🥗 Appetizer & Salad (12)
+        </button>
+        <button onclick="filterCategory('Sashimi & Crudo')" class="cat-btn whitespace-nowrap px-4 py-2 rounded-xl text-xs sm:text-sm font-medium border border-slate-700 bg-slate-900/80 text-slate-300 hover:border-amber-500/40 transition-all">
+          🐟 Sashimi & Crudo (18)
+        </button>
+        <button onclick="filterCategory('Nigiri & Sushi Bar')" class="cat-btn whitespace-nowrap px-4 py-2 rounded-xl text-xs sm:text-sm font-medium border border-slate-700 bg-slate-900/80 text-slate-300 hover:border-amber-500/40 transition-all">
+          🍣 Nigiri & Sushi Bar (22)
+        </button>
+        <button onclick="filterCategory('Yakimono & Teppanyaki')" class="cat-btn whitespace-nowrap px-4 py-2 rounded-xl text-xs sm:text-sm font-medium border border-slate-700 bg-slate-900/80 text-slate-300 hover:border-amber-500/40 transition-all">
+          🥩 Yakimono & Teppan (16)
+        </button>
+        <button onclick="filterCategory('Agemono')" class="cat-btn whitespace-nowrap px-4 py-2 rounded-xl text-xs sm:text-sm font-medium border border-slate-700 bg-slate-900/80 text-slate-300 hover:border-amber-500/40 transition-all">
+          🍤 Agemono (10)
+        </button>
+        <button onclick="filterCategory('Men & Gohan')" class="cat-btn whitespace-nowrap px-4 py-2 rounded-xl text-xs sm:text-sm font-medium border border-slate-700 bg-slate-900/80 text-slate-300 hover:border-amber-500/40 transition-all">
+          🍜 Men & Gohan (12)
+        </button>
+        <button onclick="filterCategory('Dessert & Beverages')" class="cat-btn whitespace-nowrap px-4 py-2 rounded-xl text-xs sm:text-sm font-medium border border-slate-700 bg-slate-900/80 text-slate-300 hover:border-amber-500/40 transition-all">
+          🍵 Dessert & Tea (10)
+        </button>
+        <button onclick="filterCategory('Custom Drinks')" class="cat-btn whitespace-nowrap px-4 py-2 rounded-xl text-xs sm:text-sm font-medium border border-amber-500/40 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20 transition-all">
+          🍹 Custom Beverages (10)
+        </button>
+      </div>
+
+      <!-- Menu Grid -->
+      <div id="menuGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
+        <!-- JS will populate 100 + 10 dishes here -->
+      </div>
+    </section>
+
+    <!-- ================= VIEW 2: KITCHEN PREPARATION STATUS ================= -->
+    <section id="viewStatus" class="hidden space-y-6">
+      <div class="glass-card rounded-2xl p-5 border border-amber-500/30">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h2 class="text-xl font-bold text-white flex items-center gap-2">
+              <i class="fa-solid fa-fire-burner text-amber-400"></i>
+              สถานะการประกอบอาหาร - โต๊ะ <span id="statusTableNum" class="text-amber-400">01</span>
+            </h2>
+            <p class="text-xs text-slate-400 mt-0.5">ระบบติดตามระยะเวลาและขั้นตอนการเชฟจัดเตรียมอาหารแบบ Real-time</p>
+          </div>
+          <button onclick="refreshActiveOrders()" class="text-xs bg-slate-800 hover:bg-slate-700 px-3 py-1.5 rounded-lg text-amber-300 border border-slate-700">
+            <i class="fa-solid fa-arrows-rotate mr-1"></i> อัปเดตข้อมูล
+          </button>
+        </div>
+
+        <div id="activeOrdersList" class="space-y-4">
+          <!-- Active Orders will render here -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= VIEW 3: STAFF & LIVE DASHBOARD ================= -->
+    <section id="viewDashboard" class="hidden space-y-6">
+      <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div>
+          <h2 class="text-2xl font-bold text-white flex items-center gap-2">
+            <i class="fa-solid fa-chart-line text-amber-400"></i> แดชบอร์ดภาพรวมร้านอาหาร (Live Monitoring)
+          </h2>
+          <p class="text-xs text-slate-400">ติดตามรายการสั่งอาหาร ยอดขายรวม และคำขอพิเศษของลูกค้าอย่างน้อย 10 โต๊ะ</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="text-xs bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 px-3 py-1 rounded-full flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> ระบบออนไลน์ทำงานปรกติ
+          </span>
+        </div>
+      </div>
+
+      <!-- Overview Stats Cards -->
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div class="glass-card p-4 rounded-xl border border-amber-500/20">
+          <span class="text-xs text-slate-400 block">จำนวนโต๊ะที่ใช้งาน</span>
+          <span class="text-xl sm:text-2xl font-bold text-amber-400 mt-1 block" id="dashActiveTables">12 / 15 โต๊ะ</span>
+        </div>
+        <div class="glass-card p-4 rounded-xl border border-amber-500/20">
+          <span class="text-xs text-slate-400 block">รายการอาหารทั้งหมดที่กำลังเสิร์ฟ</span>
+          <span class="text-xl sm:text-2xl font-bold text-amber-400 mt-1 block" id="dashTotalItems">68 รายการ</span>
+        </div>
+        <div class="glass-card p-4 rounded-xl border border-amber-500/20">
+          <span class="text-xs text-slate-400 block">แจ้งเตือนแพ้อาหาร (Allergens)</span>
+          <span class="text-xl sm:text-2xl font-bold text-red-400 mt-1 block" id="dashAllergiesCount">5 รายการ</span>
+        </div>
+        <div class="glass-card p-4 rounded-xl border border-amber-500/20">
+          <span class="text-xs text-slate-400 block">ยอดขายประมาณการสุทธิ</span>
+          <span class="text-xl sm:text-2xl font-bold text-emerald-400 mt-1 block" id="dashTotalRevenue">฿64,850</span>
+        </div>
+      </div>
+
+      <!-- Active Tables Cards Grid (At least 10 tables dynamic display) -->
+      <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6" id="dashboardTablesGrid">
+        <!-- JS will populate live tables data for at least 10 active customers -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ITEM CUSTOMIZATION MODAL -->
+  <div id="customizeModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-50 flex items-center justify-center p-4 hidden">
+    <div class="glass-card max-w-lg w-full rounded-2xl border border-amber-500/30 overflow-hidden shadow-2xl flex flex-col max-h-[90vh]">
+      <!-- Header -->
+      <div class="p-4 border-b border-slate-800 flex items-center justify-between bg-slate-900/60">
+        <div>
+          <h3 id="modalDishName" class="text-lg font-bold text-amber-300">ชื่อเมนู</h3>
+          <p id="modalDishPrice" class="text-xs text-amber-200/80">฿0</p>
+        </div>
+        <button onclick="closeCustomizeModal()" class="text-slate-400 hover:text-white p-1">
+          <i class="fa-solid fa-xmark text-xl"></i>
+        </button>
+      </div>
+
+      <!-- Body options -->
+      <div class="p-5 space-y-5 overflow-y-auto custom-scrollbar flex-grow">
+        <!-- Raw to Cooked Switch (If raw dish) -->
+        <div id="rawOptionBox" class="bg-slate-900/90 p-3.5 rounded-xl border border-amber-500/20 flex items-center justify-between">
+          <div>
+            <span class="text-sm font-semibold text-white block">🔥 ปรับอาหารดิบเป็นสุก (Cooked / Aburi)</span>
+            <span class="text-xs text-slate-400">ต้องการให้เชฟเบิร์นไฟ หรือทำสุก 100%</span>
+          </div>
+          <label class="relative inline-flex items-center cursor-pointer">
+            <input type="checkbox" id="cookToggle" class="sr-only peer">
+            <div class="w-11 h-6 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-amber-500"></div>
+          </label>
+        </div>
+
+        <!-- Spiciness Level (For Savory) -->
+        <div id="spicinessBox">
+          <label class="text-xs font-semibold text-amber-300 uppercase tracking-wider block mb-2">
+            🌶️ ระดับความเผ็ด (Spiciness Level): <span id="spicyLabel" class="text-white font-bold">0% (ไม่เผ็ด)</span>
+          </label>
+          <div class="grid grid-cols-5 gap-2 text-center">
+            <button type="button" onclick="setSpicy(0)" class="spicy-btn active-spicy p-2 rounded-lg border border-slate-700 bg-slate-900 text-xs hover:border-amber-500">0%</button>
+            <button type="button" onclick="setSpicy(25)" class="spicy-btn p-2 rounded-lg border border-slate-700 bg-slate-900 text-xs hover:border-amber-500">25%</button>
+            <button type="button" onclick="setSpicy(50)" class="spicy-btn p-2 rounded-lg border border-slate-700 bg-slate-900 text-xs hover:border-amber-500">50%</button>
+            <button type="button" onclick="setSpicy(75)" class="spicy-btn p-2 rounded-lg border border-slate-700 bg-slate-900 text-xs hover:border-amber-500">75%</button>
+            <button type="button" onclick="setSpicy(100)" class="spicy-btn p-2 rounded-lg border border-slate-700 bg-slate-900 text-xs hover:border-amber-500">100%</button>
+          </div>
+        </div>
+
+        <!-- Sweetness Level (For Beverages) -->
+        <div id="sweetnessBox" class="hidden">
+          <label class="text-xs font-semibold text-amber-300 uppercase tracking-wider block mb-2">
+            🍯 ระดับความหวาน (Sweetness Level): <span id="sweetLabel" class="text-white font-bold">100% (ปกติ)</span>
+          </label>
+          <div class="grid grid-cols-5 gap-2 text-center">
+            <button type="button" onclick="setSweet(0)" class="sweet-btn p-2 rounded-lg border border-slate-700 bg-slate-900 text-xs hover:border-amber-500">0%</button>
+            <button type="button" onclick="setSweet(25)" class="sweet-btn p-2 rounded-lg border border-slate-700 bg-slate-900 text-xs hover:border-amber-500">25%</button>
+            <button type="button" onclick="setSweet(50)" class="sweet-btn p-2 rounded-lg border border-slate-700 bg-slate-900 text-xs hover:border-amber-500">50%</button>
+            <button type="button" onclick="setSweet(75)" class="sweet-btn p-2 rounded-lg border border-slate-700 bg-slate-900 text-xs hover:border-amber-500">75%</button>
+            <button type="button" onclick="setSweet(100)" class="sweet-btn active-sweet p-2 rounded-lg border border-slate-700 bg-slate-900 text-xs hover:border-amber-500">100%</button>
+          </div>
+        </div>
+
+        <!-- Allergens & Special Requests -->
+        <div>
+          <label class="text-xs font-semibold text-amber-300 uppercase tracking-wider block mb-1">
+            ⚠️ ระบุสิ่งที่แพ้ / หมายเหตุเพิ่มเติม (Allergies & Requests)
+          </label>
+          <textarea id="modalAllergies" rows="2" placeholder="เช่น แพ้กุ้ง, แพ้ถั่วเหลือง, ไม่ใส่ต้นหอม..." class="w-full bg-slate-900 border border-slate-700 rounded-xl p-3 text-xs text-white focus:outline-none focus:border-amber-500 transition-all"></textarea>
+        </div>
+
+        <!-- Quantity Selector -->
+        <div class="flex items-center justify-between bg-slate-900/60 p-3 rounded-xl border border-slate-800">
+          <span class="text-xs font-medium text-slate-300">จำนวนที่ต้องการสั่ง</span>
+          <div class="flex items-center space-x-3">
+            <button type="button" onclick="adjustModalQty(-1)" class="w-8 h-8 rounded-lg bg-slate-800 text-amber-400 font-bold border border-slate-700 hover:bg-slate-700 flex items-center justify-center">-</button>
+            <span id="modalQty" class="text-sm font-bold text-white w-6 text-center">1</span>
+            <button type="button" onclick="adjustModalQty(1)" class="w-8 h-8 rounded-lg bg-slate-800 text-amber-400 font-bold border border-slate-700 hover:bg-slate-700 flex items-center justify-center">+</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Footer Button -->
+      <div class="p-4 border-t border-slate-800 bg-slate-900/80">
+        <button onclick="confirmAddToCart()" class="w-full py-3 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-bold rounded-xl shadow-lg shadow-amber-500/20 transition-all flex items-center justify-center gap-2">
+          <i class="fa-solid fa-plus"></i> เพิ่มลงในรายการสั่งอาหาร
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CART & REVIEW SLIDE-OVER DRAWER -->
+  <div id="cartDrawer" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-50 transition-opacity duration-300 opacity-0 pointer-events-none">
+    <div class="absolute right-0 top-0 bottom-0 max-w-md w-full glass-card border-l border-amber-500/30 shadow-2xl flex flex-col transform translate-x-full transition-transform duration-300" id="cartDrawerContent">
+      
+      <!-- Cart Header -->
+      <div class="p-4 border-b border-slate-800 flex items-center justify-between bg-slate-900/80">
+        <div>
+          <h3 class="text-lg font-bold text-amber-300 flex items-center gap-2">
+            <i class="fa-solid fa-receipt text-amber-400"></i> สรุปรายการสั่งอาหาร
+          </h3>
+          <p class="text-xs text-slate-400">โต๊ะที่สั่ง: <span id="cartTableNum" class="text-amber-400 font-bold">01</span></p>
+        </div>
+        <button onclick="toggleCartDrawer()" class="text-slate-400 hover:text-white p-1">
+          <i class="fa-solid fa-xmark text-xl"></i>
+        </button>
+      </div>
+
+      <!-- Cart Items List -->
+      <div id="cartItemsList" class="p-4 space-y-3 overflow-y-auto custom-scrollbar flex-grow">
+        <!-- JS render items -->
+      </div>
+
+      <!-- Cart Calculations & Birthday Discount Section -->
+      <div class="p-4 border-t border-slate-800 bg-slate-900/90 space-y-3">
+        <!-- Birthday Discount Verification Box -->
+        <div class="bg-slate-950/80 p-3 rounded-xl border border-amber-500/20 text-xs space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-amber-300 font-semibold flex items-center gap-1.5">
+              <i class="fa-solid fa-cake-candles text-amber-400"></i> ส่วนลดโปรโมชั่นวันเกิด (รับเพิ่ม 10%)
+            </span>
+            <input type="checkbox" id="birthdayCheck" onchange="toggleBirthdayDiscount()" class="w-4 h-4 text-amber-500 bg-slate-900 border-slate-700 rounded focus:ring-amber-500">
+          </div>
+          
+          <div id="birthdayProofBox" class="hidden space-y-2 pt-2 border-t border-slate-800">
+            <p class="text-[11px] text-slate-400">กรุณาอัปโหลดรูปถ่ายบัตรประชาชน หรือแสดงบัตรตัวจริงแก่พนักงาน</p>
+            <input type="file" id="birthdayProofFile" accept="image/*" class="w-full text-[10px] text-slate-400 file:mr-2 file:py-1 file:px-2 file:rounded-md file:border-0 file:text-xs file:bg-amber-500/20 file:text-amber-300 hover:file:bg-amber-500/30">
+          </div>
+        </div>
+
+        <!-- Price Breakdown -->
+        <div class="space-y-1.5 text-xs">
+          <div class="flex justify-between text-slate-300">
+            <span>ราคารวมอาหารทั้งหมด (<span id="cartTotalItemsCount">0</span> รายการ)</span>
+            <span id="cartSubtotal">฿0</span>
+          </div>
+          <div class="flex justify-between text-emerald-400" id="tierDiscountRow">
+            <span>ส่วนลดตามยอดทาน (<span id="tierDiscountPercent">0%</span>)</span>
+            <span id="tierDiscountAmount">-฿0</span>
+          </div>
+          <div class="flex justify-between text-amber-300 hidden" id="birthdayDiscountRow">
+            <span>ส่วนลดโปรโมชั่นวันเกิด (10%)</span>
+            <span id="birthdayDiscountAmount">-฿0</span>
+          </div>
+          <div class="border-t border-slate-800 pt-2 flex justify-between text-base font-bold text-white">
+            <span>ราคาสุขสุทธิ (Grand Total)</span>
+            <span id="cartGrandTotal" class="text-amber-400">฿0</span>
+          </div>
+        </div>
+
+        <!-- Confirm Order & Send to Kitchen Button -->
+        <button onclick="submitOrder()" class="w-full py-3 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl shadow-lg shadow-emerald-600/20 transition-all flex items-center justify-center gap-2">
+          <i class="fa-solid fa-paper-plane"></i> ยืนยันคำสั่งซื้อ & ส่งเข้าห้องครัว
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Toast Notification System -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 glass-card border border-amber-500/40 text-amber-300 px-4 py-3 rounded-xl shadow-2xl flex items-center gap-3 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+    <i class="fa-solid fa-circle-check text-emerald-400 text-lg"></i>
+    <span id="toastMsg" class="text-xs font-semibold">ทำรายการสำเร็จ</span>
+  </div>
+
+  <!-- Footer -->
+  <footer class="glass-card border-t border-slate-800 text-center py-4 px-4 mt-12 text-xs text-slate-400">
+    <p class="font-jp text-amber-400/80">Kaze & Umi (風と海) • Luxury Japanese Cuisine</p>
+    <p class="mt-1">© 2026 Kaze & Umi Fine Dining PWA System • 15 Tables Integrated</p>
+  </footer>
+
+  <script>
+    /* ================= MENU DATA GENERATOR (100 Core + 10 Drinks = 110 Items) ================= */
+    const categories = [
+      { name: "Appetizer & Salad", count: 12 },
+      { name: "Sashimi & Crudo", count: 18 },
+      { name: "Nigiri & Sushi Bar", count: 22 },
+      { name: "Yakimono & Teppanyaki", count: 16 },
+      { name: "Agemono", count: 10 },
+      { name: "Men & Gohan", count: 12 },
+      { name: "Dessert & Beverages", count: 10 },
+      { name: "Custom Drinks", count: 10 }
+    ];
+
+    // Seed menu database
+    const rawDishNames = [
+      // Appetizers (12)
+      { name: "Edamame Truffle Salt", jp: "トリュフ枝豆", price: 280, cat: "Appetizer & Salad", raw: false, desc: "ถั่วแระญี่ปุ่นอบเกลือทริฟเฟิลหอมกรุ่น" },
+      { name: "A5 Wagyu Tataki", jp: "和牛タタキ", price: 850, cat: "Appetizer & Salad", raw: true, desc: "เนื้อวากิว A5 ลนไฟซอสพอนสึส้มยูสุ" },
+      { name: "Taraba Crab Salad", jp: "タラバ蟹サラダ", price: 680, cat: "Appetizer & Salad", raw: false, desc: "สลัดปูทาราบะซอสไข่กุ้งงาดำ" },
+      { name: "Hamachi Truffle Salad", jp: "ハマチサラダ", price: 620, cat: "Appetizer & Salad", raw: true, desc: "สลัดฮามาจิสดซอยพร้อมน้ำสลัดทริฟเฟิลโชยุ" },
+      { name: "Maguro Avocado Tartare", jp: "マグロアボカドタルタル", price: 580, cat: "Appetizer & Salad", raw: true, desc: "ทูน่าสับท็อปอาโวคาโดและไข่ปลาคาเวียร์" },
+      { name: "Shirako Ponzu", jp: "白子ポン酢", price: 720, cat: "Appetizer & Salad", raw: true, desc: "ทาคิระซีซั่นนอลชิราโกะซอสพอนสึ" },
+      { name: "Foie Gras Chawanmushi", jp: "フォアグラ茶碗蒸し", price: 420, cat: "Appetizer & Salad", raw: false, desc: "ไข่ตุ๋นเนื้อนุ่มท็อปฟัวกราส์ย่าง" },
+      { name: "Ankimo Yuzu Gelée", jp: "あん肝ジュレ", price: 550, cat: "Appetizer & Salad", raw: false, desc: "ตับปลาอังโกะเสิร์ฟพร้อมเจลลี่ยูสุ" },
+      { name: "Cold Inaniwa Udon Salad", jp: "稲庭うどんサラダ", price: 380, cat: "Appetizer & Salad", raw: false, desc: "เส้นอินานิวะเย็นซอสงาขาวเข้มข้น" },
+      { name: "Soft Shell Crab Salad", jp: "ソフトシェルクラブサラダ", price: 480, cat: "Appetizer & Salad", raw: false, desc: "สลัดปูนิ่มทอดกรอบซอสส้มยูสุ" },
+      { name: "Uni Caviar Toast", jp: "ウニトースト", price: 950, cat: "Appetizer & Salad", raw: true, desc: "โทสต์ไข่หอยเม่นฮอกไกโดและคาเวียร์" },
+      { name: "Kaze Seasonal Appetizer Platter", jp: "前菜盛り合わせ", price: 1200, cat: "Appetizer & Salad", raw: true, desc: "รวมมิตรแอปพิไทเซอร์ระดับพรีเมียม 5 อย่าง" },
+
+      // Sashimi & Crudo (18)
+      { name: "Otoro Sashimi (3 pcs)", jp: "大トロ刺身", price: 1450, cat: "Sashimi & Crudo", raw: true, desc: "ท้องทูน่าส่วนหน้ามันแทรกละลายในปาก" },
+      { name: "Chutoro Sashimi (3 pcs)", jp: "中トロ刺身", price: 1100, cat: "Sashimi & Crudo", raw: true, desc: "เนื้อทูน่าส่วนกลางมันกำลังดี" },
+      { name: "Akami Tsuke Sashimi", jp: "赤身漬け刺身", price: 750, cat: "Sashimi & Crudo", raw: true, desc: "เนื้อทูน่าแดงหมักโชยุสูตรพิเศษ" },
+      { name: "Hamachi Crudo Yuzu", jp: "ハマチクルード", price: 680, cat: "Sashimi & Crudo", raw: true, desc: "ปลาฮามาจิสไลซ์บางซอสยูสุทริฟเฟิล" },
+      { name: "Shima Aji Sashimi", jp: "シマアジ刺身", price: 720, cat: "Sashimi & Crudo", raw: true, desc: "ปลาชิมาอิจิเนื้อเด้งหวานสด" },
+      { name: "Hokkaido Uni Sashimi (30g)", jp: "北海道ウニ刺身", price: 1800, cat: "Sashimi & Crudo", raw: true, desc: "ไข่หอยเม่นสดส่งตรงจากฮอกไกโด" },
+      { name: "Botan Ebi Crudo", jp: "ボタンエビ刺身", price: 890, cat: "Sashimi & Crudo", raw: true, desc: "กุ้งโบตั๋นตัวโตหวานกรอบพร้อมไข่คาเวียร์" },
+      { name: "Hotate Carpaccio", jp: "ホタテカルパッチョ", price: 650, cat: "Sashimi & Crudo", raw: true, desc: "หอยเชลล์โฮตาเตะฮอกไกโดซอสส้มซูดาจิ" },
+      { name: "Madai Truffle Oil Sashimi", jp: "真鯛トリュフ刺身", price: 780, cat: "Sashimi & Crudo", raw: true, desc: "ปลามาไดไทยสไลซ์บางน้ำมันทริฟเฟิล" },
+      { name: "Salmon Toro Sashimi", jp: "サーモンハラス刺身", price: 480, cat: "Sashimi & Crudo", raw: true, desc: "ท้องปลาแซลมอนนอร์เวย์สดมันวาว" },
+      { name: "Kinmedai Salt & Lemon Crudo", jp: "金目鯛刺身", price: 920, cat: "Sashimi & Crudo", raw: true, desc: "ปลาคินเมไดลนไฟหนังกรอบเกลือชมพู" },
+      { name: "Kurowagyu Sashimi", jp: "黒毛和牛刺身", price: 1150, cat: "Sashimi & Crudo", raw: true, desc: "เนื้อวากิวขนดำสไลซ์บางสด" },
+      { name: "Tsubugai Sashimi", jp: "ツブ貝刺身", price: 580, cat: "Sashimi & Crudo", raw: true, desc: "หอยสังข์ญี่ปุ่นเนื้อกรุบสดหวาน" },
+      { name: "Isaki Sashimi", jp: "イサキ刺身", price: 620, cat: "Sashimi & Crudo", raw: true, desc: "ปลาอิซากิสดตามฤดูกาล" },
+      { name: "Aori Ika Sashimi", jp: "アオリイカ刺身", price: 520, cat: "Sashimi & Crudo", raw: true, desc: "หมึกหอมญี่ปุ่นสไลซ์ซอสโชยุมะนาว" },
+      { name: "Saba Jalapeño Crudo", jp: "〆サバクルード", price: 450, cat: "Sashimi & Crudo", raw: true, desc: "ซาบะดองดั้งเดิมท็อปพริกฮาลาเปนโญ" },
+      { name: "Kaze Premium Sashimi Set (5 kinds)", jp: "風 刺身5種", price: 2800, cat: "Sashimi & Crudo", raw: true, desc: "เซตซาชิมิพรีเมียม 5 อย่างคัดพิเศษ" },
+      { name: "Umi Ultimate Sashimi Platter (7 kinds)", jp: "海 刺身7種", price: 4200, cat: "Sashimi & Crudo", raw: true, desc: "ชุดพรีเมียมอลังการ 7 อย่างพร้อมโอโทโร่และอุนิ" }
+    ];
+
+    // Helper to auto fill remaining categories up to 100 + 10 drink items
+    function buildFullMenu() {
+      let menu = [...rawDishNames];
+
+      // Nigiri & Sushi Bar (22)
+      const nigiriList = ["Otoro Aburi Truffle", "Uni Foie Gras Nigiri", "A5 Wagyu Uni Nigiri", "Akami Caviar", "Chutoro Gold Leaf", "Botan Ebi Miso", "Hotate Aburi Butter", "Hamachi Jalapeño", "Salmon Saikyo Miso", "Unagi Foie Gras Roll", "Kaze Special Drag roll", "Engawa Aburi Ponzu", "Madai Shiso Nigiri", "Kinmedai Lime Salt", "Shima Aji Nigiri", "Anago Sweet Sauce", "Negitoro Temaki", "Uni Handroll", "Taraba Roll", "A5 Wagyu Truffle Roll", "Softshell Crab Roll", "Kaze Omakase Nigiri Set (8pcs)"];
+      nigiriList.forEach((n, idx) => {
+        menu.push({
+          name: n, jp: `握り寿司 ${idx+1}`, price: 220 + (idx * 90), cat: "Nigiri & Sushi Bar", raw: !n.includes("Aburi") && !n.includes("Unagi"), desc: `ซูชิพรีเมียมหน้า ${n} ปรุงรสโดยเชฟโอมากาเสะ`
+        });
+      });
+
+      // Yakimono & Teppanyaki (16)
+      const yakiList = ["A5 Miyazaki Wagyu Striploin (100g)", "A5 Kobe Beef Tenderloin", "Gindara Saikyo Yaki", "Hamachi Kama Shioyaki", "Eel Unagi Kabayaki", "Foie Gras Steak Yuzu", "Taraba King Crab Leg Teppan", "Lobster Garlic Butter Teppan", "A5 Wagyu Garlic Rice", "Lamb Chop Saikyo Miso", "Chicken Teriyaki Organic", "Kurobuta Pork Chop Teppan", "Eringi Butter Soy", "Asparagus Bacon Roll", "Hotate Teppan Butter", "A5 Wagyu Skewer (2 skewers)"];
+      yakiList.forEach((y, idx) => {
+        menu.push({
+          name: y, jp: `焼き物 ${idx+1}`, price: 450 + (idx * 180), cat: "Yakimono & Teppanyaki", raw: false, desc: `เมนูย่างเตาถ่านและเทปปันยากิ ${y}`
+        });
+      });
+
+      // Agemono (10)
+      const ageList = ["Ebi Tempura (3pcs)", "Taraba Crab Tempura", "A5 Wagyu Katsu", "Uni Tempura in Shiso Leaf", "Hotate Isobe Age", "Soft Shell Crab Karaage", "Tori Karaage Nanban", "Camembert Cheese Tempura", "Vegetable Assorted Tempura", "Fugu Karaage"];
+      ageList.forEach((a, idx) => {
+        menu.push({
+          name: a, jp: `揚げ物 ${idx+1}`, price: 320 + (idx * 80), cat: "Agemono", raw: false, desc: `เมนูทอดสไตล์ญี่ปุ่นกรอบนอกนุ่มใน`
+        });
+      });
+
+      // Men & Gohan (12)
+      const menGohanList = ["A5 Wagyu Don", "Uni Ikura Don", "Tokusen Chirashi Don", "A5 Wagyu Inaniwa Udon", "Truffe Truffle Ramen", "Foie Gras Unagi Don", "Hamachi Ikura Don", "Zaru Soba Cold", "Kurobuta Pork Ramen", "Taraba Crab Garlic Rice", "Ochazuke Madai", "Sora Lobster Udon"];
+      menGohanList.forEach((m, idx) => {
+        menu.push({
+          name: m, jp: `ข้าวและเส้น ${idx+1}`, price: 380 + (idx * 140), cat: "Men & Gohan", raw: m.includes("Chirashi") || m.includes("Ikura"), desc: `เมนูข้าวและเส้นเข้มข้นรสชาติดั้งเดิม`
+        });
+      });
+
+      // Dessert & Beverages (10)
+      const dessertList = ["Matcha Yuzu Parfait", "Hojicha Ice Cream Truffle", "Mizu Shingen Mochi Gold", "Yuzu Sorbet Sake", "Japanese Melon Shaved Ice", "Matcha Fondant Cake", "Black Sesame Panna Cotta", "Kyoto Uji Matcha Latte", "Sparkling Yuzu Soda", "Sencha Green Tea Pot"];
+      dessertList.forEach((d, idx) => {
+        menu.push({
+          name: d, jp: `デザート ${idx+1}`, price: 180 + (idx * 30), cat: "Dessert & Beverages", raw: false, desc: `ขนมหวานและชาญี่ปุ่นพรีเมียม`
+        });
+      });
+
+      // Custom Drinks (10) - Custom Sweetness 0/25/50/75/100%
+      const customDrinkList = [
+        "Kaze Signature Yuzu Matcha", "Umi Ocean Sparkling Blue", "Hojicha Oat Milk Latte", "Kyoto Imperial Sencha Cold Brew", "Yuzu Peach Lychee Soda",
+        "Sakura Blossom Cold Tea", "Aomori Apple Shiso Fizz", "Japanese Plum Umeshu (Non-Alc)", "Matcha Espresso Tonic", "Roasted Brown Rice Genmaicha"
+      ];
+      customDrinkList.forEach((cd, idx) => {
+        menu.push({
+          name: cd, jp: `ドリンク ${idx+1}`, price: 160 + (idx * 20), cat: "Custom Drinks", raw: false, desc: `เครื่องดื่มพิเศษเลือกระดับความหวานได้ (0-100%)`
+        });
+      });
+
+      return menu.map((item, index) => ({ id: index + 1, ...item }));
+    }
+
+    const fullMenu = buildFullMenu();
+
+    /* ================= STATE MANAGEMENT ================= */
+    let currentTable = "01";
+    let cart = [];
+    let selectedMenuItem = null;
+    let selectedSpicy = 0;
+    let selectedSweet = 100;
+    let isCookedToggle = false;
+    let modalQuantity = 1;
+    let activeOrders = []; // Kitchen orders for current table
+    let isBirthdayPromo = false;
+
+    // Simulated Database of 12 Customer Tables for Staff Dashboard View (At least 10)
+    let dashboardTablesData = Array.from({ length: 12 }, (_, i) => {
+      const tableNum = (i + 1).toString().padStart(2, '0');
+      const itemsCount = 3 + Math.floor(Math.random() * 6);
+      const subTotal = 2500 + Math.floor(Math.random() * 8500);
+      const hasAllergy = i % 3 === 0;
+      const hasAburi = i % 2 === 0;
+      return {
+        table: tableNum,
+        customerCount: 2 + Math.floor(Math.random() * 4),
+        itemsCount: itemsCount,
+        subTotal: subTotal,
+        discount: subTotal >= 9000 ? 15 : (subTotal >= 6000 ? 10 : (subTotal >= 3000 ? 5 : 0)),
+        hasAllergy: hasAllergy,
+        allergyNote: hasAllergy ? "แพ้กุ้ง / ไม่ใส่ต้นหอม" : "-",
+        hasAburi: hasAburi,
+        spicinessAvg: [0, 25, 50][i % 3],
+        status: i === 0 ? "กำลังทำ" : (i % 4 === 0 ? "เสร็จสิ้น" : "กำลังทำ"),
+        timeLeftMinutes: 3 + (i * 2)
+      };
+    });
+
+    /* ================= INITIALIZATION & PWA SETUP ================= */
+    window.onload = function() {
+      setupTableSelect();
+      renderMenuGrid('all');
+      generatePWAManifest();
+      registerServiceWorker();
+      updateCartBadge();
+      initDashboardView();
+    };
+
+    function setupTableSelect() {
+      const select = document.getElementById('tableSelect');
+      select.innerHTML = '';
+      for (let i = 1; i <= 15; i++) {
+        const num = i.toString().padStart(2, '0');
+        const opt = document.createElement('option');
+        opt.value = num;
+        opt.textContent = `${num}`;
+        if (num === currentTable) opt.selected = true;
+        select.appendChild(opt);
+      }
+    }
+
+    function changeTable(val) {
+      currentTable = val;
+      document.getElementById('statusTableNum').textContent = val;
+      document.getElementById('cartTableNum').textContent = val;
+      showToast(`เปลี่ยนเป็นโต๊ะ ${val} เรียบร้อย`);
+      refreshActiveOrders();
+    }
+
+    /* ================= RENDER MENU ================= */
+    function filterCategory(cat) {
+      document.querySelectorAll('.cat-btn').forEach(btn => {
+        btn.classList.remove('bg-amber-500', 'text-slate-950', 'font-bold');
+        btn.classList.add('bg-slate-900/80', 'text-slate-300');
+      });
+      event.currentTarget.classList.remove('bg-slate-900/80', 'text-slate-300');
+      event.currentTarget.classList.add('bg-amber-500', 'text-slate-950', 'font-bold');
+
+      renderMenuGrid(cat);
+    }
+
+    function renderMenuGrid(cat) {
+      const grid = document.getElementById('menuGrid');
+      grid.innerHTML = '';
+
+      const items = cat === 'all' ? fullMenu : fullMenu.filter(m => m.cat === cat);
+
+      items.forEach(item => {
+        const card = document.createElement('div');
+        card.className = "glass-card rounded-2xl overflow-hidden border border-amber-500/20 hover:border-amber-500/60 transition-all duration-300 flex flex-col justify-between group";
+        
+        card.innerHTML = `
+          <div class="p-4 space-y-2">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <span class="text-[10px] uppercase font-bold text-amber-400/80 tracking-wider block">${item.cat}</span>
+                <h3 class="text-base font-bold text-white group-hover:text-amber-300 transition-colors">${item.name}</h3>
+                <p class="text-[11px] text-amber-200/60 font-jp">${item.jp}</p>
+              </div>
+              <span class="text-sm font-bold text-amber-400 whitespace-nowrap bg-amber-500/10 border border-amber-500/30 px-2 py-0.5 rounded-lg">฿${item.price.toLocaleString()}</span>
+            </div>
+            <p class="text-xs text-slate-400 line-clamp-2">${item.desc}</p>
+            
+            <div class="flex items-center gap-1.5 pt-1">
+              ${item.raw ? '<span class="text-[10px] bg-red-500/10 text-red-400 border border-red-500/30 px-2 py-0.5 rounded-md">🐟 ออริจินัลดิบ (เปลี่ยนสุกได้)</span>' : '<span class="text-[10px] bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 px-2 py-0.5 rounded-md">🔥 ปรุงสุก</span>'}
+              ${item.cat === 'Custom Drinks' ? '<span class="text-[10px] bg-blue-500/10 text-blue-300 border border-blue-500/30 px-2 py-0.5 rounded-md">🍯 เลือกความหวานได้</span>' : ''}
+            </div>
+          </div>
+
+          <div class="p-4 pt-0">
+            <button onclick="openCustomizeModal(${item.id})" class="w-full py-2 bg-slate-900 hover:bg-amber-500 hover:text-slate-950 text-amber-300 font-semibold text-xs rounded-xl border border-amber-500/30 transition-all flex items-center justify-center gap-1.5">
+              <i class="fa-solid fa-sliders"></i> เลือกความต้องการ & สั่ง
+            </button>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    /* ================= CUSTOMIZATION MODAL LOGIC ================= */
+    function openCustomizeModal(itemId) {
+      selectedMenuItem = fullMenu.find(m => m.id === itemId);
+      if (!selectedMenuItem) return;
+
+      document.getElementById('modalDishName').textContent = selectedMenuItem.name;
+      document.getElementById('modalDishPrice').textContent = `฿${selectedMenuItem.price.toLocaleString()}`;
+      document.getElementById('modalAllergies').value = '';
+      modalQuantity = 1;
+      document.getElementById('modalQty').textContent = modalQuantity;
+
+      // Handle raw toggle visibility
+      const rawBox = document.getElementById('rawOptionBox');
+      const cookToggle = document.getElementById('cookToggle');
+      if (selectedMenuItem.raw) {
+        rawBox.classList.remove('hidden');
+        cookToggle.checked = false;
+        isCookedToggle = false;
+      } else {
+        rawBox.classList.add('hidden');
+        isCookedToggle = false;
+      }
+
+      // Handle Spiciness vs Sweetness
+      const spicyBox = document.getElementById('spicinessBox');
+      const sweetBox = document.getElementById('sweetnessBox');
+
+      if (selectedMenuItem.cat === 'Custom Drinks') {
+        spicyBox.classList.add('hidden');
+        sweetBox.classList.remove('hidden');
+        setSweet(100);
+      } else {
+        spicyBox.classList.remove('hidden');
+        sweetBox.classList.add('hidden');
+        setSpicy(0);
+      }
+
+      document.getElementById('customizeModal').classList.remove('hidden');
+    }
+
+    function closeCustomizeModal() {
+      document.getElementById('customizeModal').classList.add('hidden');
+    }
+
+    function setSpicy(val) {
+      selectedSpicy = val;
+      const labels = { 0: '0% (ไม่เผ็ด)', 25: '25% (เผ็ดน้อย)', 50: '50% (เผ็ดปานกลาง)', 75: '75% (เผ็ดมาก)', 100: '100% (เผ็ดมากพิเศษ)' };
+      document.getElementById('spicyLabel').textContent = labels[val];
+
+      document.querySelectorAll('.spicy-btn').forEach(btn => {
+        btn.classList.remove('border-amber-500', 'bg-amber-500/20', 'text-amber-300');
+        if (btn.textContent.trim() === `${val}%`) {
+          btn.classList.add('border-amber-500', 'bg-amber-500/20', 'text-amber-300');
+        }
+      });
+    }
+
+    function setSweet(val) {
+      selectedSweet = val;
+      const labels = { 0: '0% (ไม่หวานเลย)', 25: '25% (หวานน้อยมาก)', 50: '50% (หวานน้อย)', 75: '75% (หวานปกติ)', 100: '100% (หวานมาก)' };
+      document.getElementById('sweetLabel').textContent = labels[val];
+
+      document.querySelectorAll('.sweet-btn').forEach(btn => {
+        btn.classList.remove('border-amber-500', 'bg-amber-500/20', 'text-amber-300');
+        if (btn.textContent.trim() === `${val}%`) {
+          btn.classList.add('border-amber-500', 'bg-amber-500/20', 'text-amber-300');
+        }
+      });
+    }
+
+    function adjustModalQty(delta) {
+      modalQuantity = Math.max(1, modalQuantity + delta);
+      document.getElementById('modalQty').textContent = modalQuantity;
+    }
+
+    function confirmAddToCart() {
+      const cookToggle = document.getElementById('cookToggle');
+      const allergies = document.getElementById('modalAllergies').value.trim();
+
+      const cartItem = {
+        cartId: Date.now(),
+        itemId: selectedMenuItem.id,
+        name: selectedMenuItem.name,
+        price: selectedMenuItem.price,
+        cat: selectedMenuItem.cat,
+        qty: modalQuantity,
+        isCooked: selectedMenuItem.raw ? cookToggle.checked : true,
+        spiciness: selectedMenuItem.cat === 'Custom Drinks' ? 0 : selectedSpicy,
+        sweetness: selectedMenuItem.cat === 'Custom Drinks' ? selectedSweet : null,
+        allergies: allergies || 'ไม่มี'
+      };
+
+      cart.push(cartItem);
+      updateCartBadge();
+      closeCustomizeModal();
+      showToast(`เพิ่ม ${selectedMenuItem.name} ลงตะกร้าแล้ว`);
+    }
+
+    /* ================= CART & DISCOUNT CALCULATION ================= */
+    function toggleCartDrawer() {
+      const drawer = document.getElementById('cartDrawer');
+      const content = document.getElementById('cartDrawerContent');
+
+      if (drawer.classList.contains('pointer-events-none')) {
+        drawer.classList.remove('pointer-events-none', 'opacity-0');
+        content.classList.remove('translate-x-full');
+        renderCartItems();
+      } else {
+        drawer.classList.add('pointer-events-none', 'opacity-0');
+        content.classList.add('translate-x-full');
+      }
+    }
+
+    function updateCartBadge() {
+      const totalQty = cart.reduce((sum, item) => sum + item.qty, 0);
+      const badge = document.getElementById('cartBadge');
+      if (totalQty > 0) {
+        badge.textContent = totalQty;
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+    }
+
+    function toggleBirthdayDiscount() {
+      const check = document.getElementById('birthdayCheck');
+      const proofBox = document.getElementById('birthdayProofBox');
+      const bdayRow = document.getElementById('birthdayDiscountRow');
+
+      isBirthdayPromo = check.checked;
+      if (isBirthdayPromo) {
+        proofBox.classList.remove('hidden');
+        bdayRow.classList.remove('hidden');
+      } else {
+        proofBox.classList.add('hidden');
+        bdayRow.classList.add('hidden');
+      }
+      renderCartItems();
+    }
+
+    function renderCartItems() {
+      const container = document.getElementById('cartItemsList');
+      container.innerHTML = '';
+
+      if (cart.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-12 text-slate-500">
+            <i class="fa-solid fa-basket-shopping text-4xl mb-3 text-slate-600 block"></i>
+            <p class="text-xs">ยังไม่มีรายการอาหารในตะกร้า</p>
+          </div>
+        `;
+        updateCartTotals(0);
+        return;
+      }
+
+      let subtotal = 0;
+
+      cart.forEach((item, index) => {
+        subtotal += item.price * item.qty;
+        const div = document.createElement('div');
+        div.className = "bg-slate-900/90 p-3 rounded-xl border border-slate-800 space-y-2";
+
+        div.innerHTML = `
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h4 class="text-xs font-bold text-white">${item.name}</h4>
+              <p class="text-[10px] text-amber-400">฿${item.price.toLocaleString()} x ${item.qty}</p>
+            </div>
+            <button onclick="removeCartItem(${index})" class="text-slate-500 hover:text-red-400 text-xs p-1">
+              <i class="fa-solid fa-trash-can"></i>
+            </button>
+          </div>
+
+          <!-- Options details summary -->
+          <div class="bg-slate-950 p-2 rounded-lg text-[10px] space-y-1 text-slate-300">
+            <div class="flex justify-between">
+              <span>สถานะสุก:</span>
+              <span class="font-bold ${item.isCooked ? 'text-amber-300' : 'text-red-400'}">${item.isCooked ? '🔥 ปรุงสุก' : '🐟 ออริจินัลดิบ'}</span>
+            </div>
+            ${item.sweetness !== null ? `
+              <div class="flex justify-between">
+                <span>ระดับความหวาน:</span>
+                <span class="text-amber-300 font-bold">${item.sweetness}%</span>
+              </div>
+            ` : `
+              <div class="flex justify-between">
+                <span>ระดับความเผ็ด:</span>
+                <span class="text-amber-300 font-bold">${item.spiciness}%</span>
+              </div>
+            `}
+            ${item.allergies !== 'ไม่มี' ? `
+              <div class="text-red-400 font-semibold border-t border-slate-800 pt-1">
+                ⚠️ สิ่งที่แพ้: ${item.allergies}
+              </div>
+            ` : ''}
+          </div>
+        `;
+
+        container.appendChild(div);
+      });
+
+      updateCartTotals(subtotal);
+    }
+
+    function removeCartItem(idx) {
+      cart.splice(idx, 1);
+      updateCartBadge();
+      renderCartItems();
+    }
+
+    function updateCartTotals(subtotal) {
+      document.getElementById('cartSubtotal').textContent = `฿${subtotal.toLocaleString()}`;
+      document.getElementById('cartTotalItemsCount').textContent = cart.reduce((a, b) => a + b.qty, 0);
+
+      // Tiered discount calculation: >=3000 (5%), >=6000 (10%), >=9000 (15%)
+      let tierPercent = 0;
+      if (subtotal >= 9000) tierPercent = 15;
+      else if (subtotal >= 6000) tierPercent = 10;
+      else if (subtotal >= 3000) tierPercent = 5;
+
+      const tierDiscountAmount = (subtotal * tierPercent) / 100;
+      let afterTierPrice = subtotal - tierDiscountAmount;
+
+      // Birthday discount: extra 10%
+      let birthdayDiscountAmount = isBirthdayPromo ? (afterTierPrice * 0.10) : 0;
+      let grandTotal = afterTierPrice - birthdayDiscountAmount;
+
+      document.getElementById('tierDiscountPercent').textContent = `${tierPercent}%`;
+      document.getElementById('tierDiscountAmount').textContent = `-฿${tierDiscountAmount.toLocaleString()}`;
+      document.getElementById('birthdayDiscountAmount').textContent = `-฿${birthdayDiscountAmount.toLocaleString()}`;
+      document.getElementById('cartGrandTotal').textContent = `฿${Math.round(grandTotal).toLocaleString()}`;
+    }
+
+    function submitOrder() {
+      if (cart.length === 0) {
+        showToast("กรุณาเลือกรายการอาหารก่อนยืนยัน", true);
+        return;
+      }
+
+      // Add to Kitchen Active Orders with countdown timer
+      cart.forEach(item => {
+        activeOrders.push({
+          orderId: Date.now() + Math.random(),
+          table: currentTable,
+          name: item.name,
+          qty: item.qty,
+          isCooked: item.isCooked,
+          spiciness: item.spiciness,
+          sweetness: item.sweetness,
+          allergies: item.allergies,
+          timeLeftMinutes: 8 + Math.floor(Math.random() * 7),
+          status: 'กำลังทำ'
+        });
+      });
+
+      cart = [];
+      updateCartBadge();
+      toggleCartDrawer();
+      showToast("ส่งรายการเข้าห้องครัวเรียบร้อยแล้ว!");
+      switchTab('status');
+      refreshActiveOrders();
+    }
+
+    /* ================= KITCHEN TIMER & STATUS VIEW ================= */
+    function refreshActiveOrders() {
+      const list = document.getElementById('activeOrdersList');
+      const badge = document.getElementById('activeOrdersBadge');
+      
+      const currentTableOrders = activeOrders.filter(o => o.table === currentTable);
+      
+      if (currentTableOrders.length > 0) {
+        badge.textContent = currentTableOrders.length;
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+
+      list.innerHTML = '';
+
+      if (currentTableOrders.length === 0) {
+        list.innerHTML = `
+          <div class="text-center py-10 text-slate-500">
+            <i class="fa-solid fa-utensils text-3xl mb-2 text-slate-600 block"></i>
+            <p class="text-xs">ไม่มีรายการอาหารที่กำลังทำอยู่สำหรับโต๊ะ ${currentTable}</p>
+          </div>
+        `;
+        return;
+      }
+
+      currentTableOrders.forEach(ord => {
+        const itemDiv = document.createElement('div');
+        itemDiv.className = "glass-card p-4 rounded-xl border border-amber-500/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3";
+        
+        itemDiv.innerHTML = `
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-bold text-white">${ord.name} (x${ord.qty})</span>
+              <span class="text-[10px] bg-amber-500/20 text-amber-300 border border-amber-500/30 px-2 py-0.5 rounded-md">
+                ${ord.isCooked ? '🔥 ปรุงสุก' : '🐟 ออริจินัลดิบ'}
+              </span>
+            </div>
+            <p class="text-[11px] text-slate-400 mt-1">
+              ${ord.sweetness !== null ? `หวาน: ${ord.sweetness}%` : `เผ็ด: ${ord.spiciness}%`} | แพ้อาหาร: <span class="text-red-400 font-semibold">${ord.allergies}</span>
+            </p>
+          </div>
+
+          <div class="flex items-center gap-3">
+            <div class="text-right">
+              <span class="text-xs text-amber-400 font-bold block">
+                <i class="fa-solid fa-hourglass-half animate-spin mr-1"></i> เหลืออีก ~${ord.timeLeftMinutes} นาที
+              </span>
+              <span class="text-[10px] text-emerald-400 font-semibold">${ord.status}</span>
+            </div>
+          </div>
+        `;
+        list.appendChild(itemDiv);
+      });
+    }
+
+    /* ================= DASHBOARD MONITORING VIEW (10+ CUSTOMERS) ================= */
+    function initDashboardView() {
+      const grid = document.getElementById('dashboardTablesGrid');
+      grid.innerHTML = '';
+
+      dashboardTablesData.forEach(t => {
+        const card = document.createElement('div');
+        card.className = "glass-card rounded-2xl p-4 border border-amber-500/20 space-y-3";
+
+        card.innerHTML = `
+          <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+            <div>
+              <h3 class="text-base font-bold text-amber-300 flex items-center gap-2">
+                <i class="fa-solid fa-chair text-amber-400"></i> โต๊ะ ${t.table}
+              </h3>
+              <span class="text-[11px] text-slate-400">จำนวนลูกค้า: ${t.customerCount} ท่าน</span>
+            </div>
+            <span class="text-xs font-bold px-2.5 py-1 rounded-lg ${t.status === 'เสร็จสิ้น' ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30' : 'bg-amber-500/10 text-amber-300 border border-amber-500/30'}">
+              ${t.status} (${t.timeLeftMinutes} นาที)
+            </span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <div class="bg-slate-950 p-2 rounded-lg">
+              <span class="text-slate-400 block text-[10px]">จำนวนที่สั่ง</span>
+              <span class="text-white font-bold">${t.itemsCount} รายการ</span>
+            </div>
+            <div class="bg-slate-950 p-2 rounded-lg">
+              <span class="text-slate-400 block text-[10px]">ระดับความเผ็ดเฉลี่ย</span>
+              <span class="text-amber-400 font-bold">${t.spicinessAvg}%</span>
+            </div>
+          </div>
+
+          <div class="bg-slate-950 p-2.5 rounded-lg text-xs space-y-1">
+            <div class="flex justify-between">
+              <span class="text-slate-400">สิ่งที่แพ้ (Allergens):</span>
+              <span class="${t.hasAllergy ? 'text-red-400 font-bold' : 'text-slate-500'}">${t.allergyNote}</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-slate-400">การปรับปรุงสุก (Aburi):</span>
+              <span class="text-amber-300 font-semibold">${t.hasAburi ? 'มีคำขอปรุงสุก' : 'ออริจินัล'}</span>
+            </div>
+          </div>
+
+          <div class="border-t border-slate-800 pt-2 flex justify-between items-center text-xs">
+            <span class="text-slate-400">ราคารวม (ส่วนลด ${t.discount}%):</span>
+            <span class="text-sm font-bold text-amber-400">฿${Math.round(t.subTotal * (1 - t.discount/100)).toLocaleString()}</span>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    /* ================= TAB SWITCHING ================= */
+    function switchTab(tab) {
+      document.getElementById('viewMenu').classList.add('hidden');
+      document.getElementById('viewStatus').classList.add('hidden');
+      document.getElementById('viewDashboard').classList.add('hidden');
+
+      document.getElementById('navMenuBtn').className = "px-3 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-amber-300 hover:bg-slate-800 transition-all";
+      document.getElementById('navStatusBtn').className = "px-3 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-amber-300 hover:bg-slate-800 transition-all relative";
+      document.getElementById('navDashboardBtn').className = "px-3 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:text-amber-300 hover:bg-slate-800 transition-all";
+
+      if (tab === 'menu') {
+        document.getElementById('viewMenu').classList.remove('hidden');
+        document.getElementById('navMenuBtn').className = "px-3 py-1.5 rounded-lg text-xs font-medium bg-amber-500 text-slate-950 font-bold shadow-lg shadow-amber-500/20 transition-all";
+      } else if (tab === 'status') {
+        document.getElementById('viewStatus').classList.remove('hidden');
+        document.getElementById('navStatusBtn').className = "px-3 py-1.5 rounded-lg text-xs font-medium bg-amber-500 text-slate-950 font-bold shadow-lg shadow-amber-500/20 transition-all relative";
+        refreshActiveOrders();
+      } else if (tab === 'dashboard') {
+        document.getElementById('viewDashboard').classList.remove('hidden');
+        document.getElementById('navDashboardBtn').className = "px-3 py-1.5 rounded-lg text-xs font-medium bg-amber-500 text-slate-950 font-bold shadow-lg shadow-amber-500/20 transition-all";
+        initDashboardView();
+      }
+    }
+
+    /* ================= TOAST NOTIFICATION ================= */
+    function showToast(msg, isError = false) {
+      const toast = document.getElementById('toast');
+      const toastMsg = document.getElementById('toastMsg');
+
+      toastMsg.textContent = msg;
+      toast.classList.remove('translate-y-20', 'opacity-0');
+
+      setTimeout(() => {
+        toast.classList.add('translate-y-20', 'opacity-0');
+      }, 3000);
+    }
+
+    /* ================= PWA MANIFEST & SERVICE WORKER INJECTION ================= */
+    function generatePWAManifest() {
+      const manifest = {
+        name: "Kaze & Umi Modern Fine Dining PWA",
+        short_name: "Kaze&Umi",
+        description: "Modern Fine Dining Ordering System for Kaze & Umi",
+        start_url: "./",
+        display: "standalone",
+        background_color: "#050a17",
+        theme_color: "#0b1329",
+        icons: [
+          {
+            src: "https://placehold.co/192x192/0b1329/d4af37?text=KAZE",
+            sizes: "192x192",
+            type: "image/png"
+          },
+          {
+            src: "https://placehold.co/512x512/0b1329/d4af37?text=KAZE",
+            sizes: "512x512",
+            type: "image/png"
+          }
+        ]
+      };
+      const stringManifest = JSON.stringify(manifest);
+      const blob = new Blob([stringManifest], { type: 'application/json' });
+      const manifestURL = URL.createObjectURL(blob);
+      document.getElementById('manifest-placeholder').setAttribute('href', manifestURL);
+    }
+
+    function registerServiceWorker() {
+      if ('serviceWorker' in navigator) {
+        const swCode = `
+          self.addEventListener('install', (e) => {
+            self.skipWaiting();
+          });
+          self.addEventListener('fetch', (e) => {
+            // Service worker active
+          });
+        `;
+        const blob = new Blob([swCode], { type: 'text/javascript' });
+        const swUrl = URL.createObjectURL(blob);
+        navigator.serviceWorker.register(swUrl).catch(err => console.log('SW registration note:', err));
+      }
+    }
+  </script>
+</body>
+</html>
